@@ -108,6 +108,33 @@ struct SharedJoin<'a> {
 /// A missing name denotes an unexpanded wildcard.
 type StarColumn = (Option<String>, Vec<ColRef>);
 
+/// Match a lowercased Snowflake ILIKE pattern against a whole column name.
+fn star_ilike_matches(pattern: &str, name: &str) -> bool {
+    let name: Vec<char> = name.to_lowercase().chars().collect();
+    // Each slot represents a prefix of the name matched by the pattern so far.
+    let mut matched = vec![false; name.len() + 1];
+    matched[0] = true;
+    let mut tokens = pattern.chars();
+    while let Some(token) = tokens.next() {
+        if token == '%' {
+            for i in 1..matched.len() {
+                matched[i] |= matched[i - 1];
+            }
+        } else {
+            let literal = match token {
+                '_' => None,
+                '\\' => Some(tokens.next().unwrap_or(token)),
+                ch => Some(ch),
+            };
+            for i in (1..matched.len()).rev() {
+                matched[i] = matched[i - 1] && literal.is_none_or(|ch| ch == name[i - 1]);
+            }
+            matched[0] = false;
+        }
+    }
+    matched[name.len()]
+}
+
 impl SharedJoin<'_> {
     fn merge(&self, dialect: Dialect, mut left: Vec<StarColumn>, mut right: Vec<StarColumn>) -> Vec<StarColumn> {
         // MySQL expands a RIGHT USING/NATURAL join as a reversed LEFT join.
@@ -1099,6 +1126,10 @@ impl<'a> Resolver<'a> {
                 identifier.name.eq_ignore_ascii_case(name)
             }
         };
+        if let Some(pattern) = &star.ilike {
+            let pattern = pattern.to_lowercase();
+            columns.retain(|(name, _)| name.as_ref().is_none_or(|name| star_ilike_matches(&pattern, name)));
+        }
         if let Some(except) = &star.except {
             columns.retain(|(name, _)| !except.iter().any(|excluded| matches(excluded, name)));
         }

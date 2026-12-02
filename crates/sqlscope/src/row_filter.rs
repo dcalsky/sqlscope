@@ -10,7 +10,7 @@ use crate::error::{Error, Result};
 use crate::normalize::prepare_rewrite;
 use crate::options::{Dialect, Options};
 use crate::rewrite::{
-    derived_table, rewrite_statement, select_from, star, unaliased, unqualified_table_keys, AliasRef, Replacement,
+    derived_table, rewrite_statement, select_from, unaliased, unqualified_table_keys, AliasRef, Replacement,
 };
 
 /// Wraps every in-scope physical table of a query in a derived table filtered
@@ -90,7 +90,7 @@ impl Replacement for RowFilter {
 
     fn build(&self, original: TableRef, alias: &AliasRef) -> Result<Expression> {
         let column_aliases = original.column_aliases.clone();
-        let mut select = select_from(vec![star()], unaliased(original));
+        let mut select = select_from(vec![Expression::star()], unaliased(original));
         select.where_clause = Some(Where {
             this: (*self.predicate).clone(),
         });
