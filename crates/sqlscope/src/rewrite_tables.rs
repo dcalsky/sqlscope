@@ -7,7 +7,7 @@ use crate::ast::{self, ident, opt_name};
 use crate::error::{Error, Result};
 use crate::normalize::prepare_rewrite;
 use crate::options::Options;
-use crate::rewrite::{column, derived_table, rewrite_statement, select_from, star, AliasRef, Replacement};
+use crate::rewrite::{column, derived_table, rewrite_statement, select_from, AliasRef, Replacement};
 
 /// A table name, optionally schema- and catalog-qualified.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
@@ -295,7 +295,7 @@ impl Replacement for RewriteTarget {
                 Expression::Select(Box::new(select_from(projection, with_sample(table))))
             }
             RewriteTarget::Inline(target) | RewriteTarget::InlineColumns { table: target, .. } => {
-                Expression::Select(Box::new(select_from(vec![star()], with_sample(target))))
+                Expression::Select(Box::new(select_from(vec![Expression::star()], with_sample(target))))
             }
             RewriteTarget::Union(union) => {
                 let branch = |target: &TableRef| {

@@ -533,6 +533,19 @@ fn star_replace_and_rename_follow_the_modified_columns() {
 }
 
 #[test]
+fn snowflake_star_ilike_filters_outputs_and_references() {
+    let opts = options("snowflake").schema([("orders", vec!["id", "customer_id", "customer_idx", "total"])]);
+    let sql = "SELECT o.* ILIKE '%_iD' FROM orders o";
+    assert_eq!(outputs(sql, &opts), ["customer_id"]);
+    assert_eq!(origins(sql, &opts), map(&[("orders", &["customer_id"])]));
+    assert_eq!(
+        referenced_columns(sql, &opts).unwrap(),
+        map(&[("orders", &["customer_id"])])
+    );
+    assert_eq!(outputs(sql, &options("snowflake")), ["*"]);
+}
+
+#[test]
 fn star_except_is_not_a_reference_to_the_excluded_column() {
     let opts = options("bigquery").schema([("customers", vec!["id", "name", "email"])]);
     let got = referenced_columns("SELECT * EXCEPT (email) FROM customers", &opts).unwrap();

@@ -583,9 +583,9 @@ fn assign_aliases<R: Replacement>(
 /// Whether `alias` parses as a derived-table alias when generated for
 /// `dialect`.
 fn alias_parses(alias: &AliasRef, dialect: Dialect) -> bool {
-    let inner = Expression::Select(Box::new(select_from(vec![star()], TableRef::new("t"))));
+    let inner = Expression::Select(Box::new(select_from(vec![Expression::star()], TableRef::new("t"))));
     let probe = Expression::Select(Box::new(select_from_entry(
-        vec![star()],
+        vec![Expression::star()],
         derived_table(inner, alias, Vec::new()),
     )));
     crate::ast::generate(&probe, dialect).is_ok_and(|sql| crate::ast::parse(&sql, dialect).is_ok())
@@ -859,17 +859,6 @@ fn star_qualifier(star: &Star) -> Option<Vec<String>> {
 // ---------------------------------------------------------------------------
 // Derived-table construction helpers
 // ---------------------------------------------------------------------------
-
-pub(crate) fn star() -> Expression {
-    Expression::Star(Star {
-        table: None,
-        except: None,
-        replace: None,
-        rename: None,
-        trailing_comments: Vec::new(),
-        span: None,
-    })
-}
 
 pub(crate) fn column(name: &str) -> Expression {
     Expression::Column(Box::new(Column {
